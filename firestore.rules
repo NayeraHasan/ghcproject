@@ -1,0 +1,28 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Sessions collection - read-only for all users
+    match /sessions/{sessionId} {
+      allow read: if true;
+      allow write: if false; // Only admins can write via console
+    }
+    
+    // Approved notes collection - read by all, write by authenticated users only
+    match /notes/{noteId} {
+      allow read: if true;
+      allow create: if false; // Notes are created by approving pending notes
+      allow update, delete: if request.auth != null; // Only authenticated users (admins)
+    }
+    
+    // Pending notes collection - anyone can create, only admins can read/update/delete
+    match /pending_notes/{noteId} {
+      allow read: if request.auth != null; // Only authenticated users (admins)
+      allow create: if request.resource.data.approved == false 
+                    && request.resource.data.text is string
+                    && request.resource.data.sessionId is string;
+      allow update, delete: if request.auth != null; // Only authenticated users (admins)
+    }
+  }
+}
+
